@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Water Wave Refraction in a Ripple Tank</title>
+<style>
+  :root{
+    --bg:#eef7fb;
+    --card:#ffffff;
+    --ink:#123047;
+    --muted:#5e7789;
+    --accent:#1376a8;
+    --accent2:#0c9fd0;
+    --glass:#7fc7ff;
+    --warn:#f1a51d;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    background:linear-gradient(135deg,#eaf8ff 0%,#f7fbff 45%,#e7f6fa 100%);
+    color:var(--ink);
+  }
+  header{
+    padding:18px 22px 10px;
+    text-align:center;
+  }
+  header h1{
+    margin:0;
+    font-size:clamp(24px,3vw,38px);
+    letter-spacing:.3px;
+  }
+  header p{
+    margin:8px auto 0;
+    max-width:980px;
+    color:var(--muted);
+    line-height:1.4;
+    font-size:15px;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns:290px 1fr;
+    gap:16px;
+    padding:14px 18px 18px;
+    max-width:1400px;
+    margin:0 auto;
+  }
+  .panel{
+    background:rgba(255,255,255,.9);
+    border:1px solid rgba(19,118,168,.18);
+    border-radius:18px;
+    box-shadow:0 12px 30px rgba(31,88,123,.12);
+    overflow:hidden;
+  }
+  .left{
+    padding:16px;
+  }
+  .left h2{
+    font-size:18px;
+    margin:0 0 10px;
+  }
+  .hint{
+    font-size:13px;
+    color:var(--muted);
+    margin:0 0 14px;
+    line-height:1.35;
+  }
+  .blockGrid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .blockBtn{
+    min-height:86px;
+    border:1px solid rgba(19,118,168,.22);
+    border-radius:14px;
+    background:linear-gradient(180deg,#f9fdff,#eef8fc);
+    cursor:grab;
+    padding:8px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    transition:.18s transform,.18s box-shadow,.18s border-color;
+    user-select:none;
+  }
+  .blockBtn:active{cursor:grabbing}
+  .blockBtn:hover,.blockBtn.selected{
+    transform:translateY(-2px);
+    box-shadow:0 8px 18px rgba(19,118,168,.15);
+    border-color:rgba(19,118,168,.55);
+  }
+  .miniSvg{width:78px;height:42px;display:block}
+  .blockBtn span{font-size:12px;font-weight:bold;text-align:center;color:#15445c}
+  .controls{
+    margin-top:16px;
+    border-top:1px solid rgba(19,118,168,.15);
+    padding-top:14px;
+  }
+  .controls button{
+    width:100%;
+    border:0;
+    border-radius:12px;
+    padding:12px 10px;
+    margin:5px 0;
+    font-weight:bold;
+    cursor:pointer;
+    color:white;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 8px 15px rgba(19,118,168,.16);
+  }
+  .controls button.secondary{
+    background:linear-gradient(135deg,#455a6b,#6d8496);
+  }
+  .controls button.danger{
+    background:linear-gradient(135deg,#9d3547,#d15061);
+  }
+  .toggleLine{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin:10px 0;
+    padding:10px 11px;
+    background:#f5fbfe;
+    border-radius:12px;
+    border:1px solid rgba(19,118,168,.13);
+    font-size:13px;
+  }
+  .toggleLine input{transform:scale(1.15)}
+  .rangeBox{
+    padding:10px 11px;
+    background:#f5fbfe;
+    border-radius:12px;
+    border:1px solid rgba(19,118,168,.13);
+    margin-top:10px;
+    font-size:13px;
+  }
+  .rangeBox input{width:100%;margin-top:6px}
+  .legend{
+    margin-top:12px;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.45;
+  }
+  .legend b{color:#143c56}
+  .canvasWrap{
+    position:relative;
+    min-height:650px;
+  }
+  canvas{
+    width:100%;
+    height:650px;
+    display:block;
+    border-radius:18px;
+    background:#dff6ff;
+    cursor:crosshair;
+  }
+  .badgeBar{
+    position:absolute;
+    left:14px;
+    top:14px;
+    right:14px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    pointer-events:none;
+  }
+  .badge{
+    background:rgba(255,255,255,.86);
+    backdrop-filter:blur(5px);
+    border:1px solid rgba(19,118,168,.18);
+    color:#123047;
+    border-radius:999px;
+    padding:7px 11px;
+    font-size:13px;
+    font-weight:bold;
+    box-shadow:0 4px 12px rgba(19,118,168,.08);
+  }
+  .dropNote{
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(255,255,255,.82);
+    border:1px dashed rgba(19,118,168,.45);
+    border-radius:18px;
+    padding:18px 24px;
+    text-align:center;
+    color:#3b5b6e;
+    pointer-events:none;
+    box-shadow:0 10px 25px rgba(19,118,168,.08);
+  }
+  .dropNote h3{margin:0 0 7px;font-size:20px;color:#143c56}
+  .dropNote p{margin:0;font-size:14px;line-height:1.4}
+  footer{
+    text-align:center;
+    padding:10px 10px 22px;
+    font-weight:bold;
+    color:#17384b;
+    letter-spacing:.3px;
+  }
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;padding:12px}
+    .blockGrid{grid-template-columns:repeat(4,1fr)}
+    .canvasWrap{min-height:540px}
+    canvas{height:540px}
+  }
+  @media (max-width:560px){
+    .blockGrid{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Water Wave Refraction in a Ripple Tank</h1>
+  <p>Drag different glass blocks into the ripple tank, switch on the motor, and observe how the shallow region changes wave speed and wavelength. Use the ray tool to display the normal line, incident direction and refracted direction.</p>
+</header>
+
+<main class="layout">
+  <section class="panel left">
+    <h2>Glass Blocks</h2>
+    <p class="hint">Drag a block into the tank. You can also click a block, then click inside the tank to place it. Drag placed blocks to move them.</p>
+    <div class="blockGrid" id="blockGrid">
+      <div class="blockBtn" draggable="true" data-shape="rectangle" title="Rectangular glass block">
+        <svg class="miniSvg" viewBox="0 0 100 55"><rect x="10" y="12" width="80" height="31" rx="4" fill="#9bd7ff" stroke="#1376a8" stroke-width="3" opacity=".85"/></svg><span>Rectangle</span>
+      </div>
+      <div class="blockBtn" draggable="true" data-shape="triangle" title="Triangular glass block">
+        <svg class="miniSvg" viewBox="0 0 100 55"><polygon points="12,45 88,45 48,9" fill="#9bd7ff" stroke="#1376a8" stroke-width="3" opacity=".85"/></svg><span>Triangle</span>
+      </div>
+      <div class="blockBtn" draggable="true" data-shape="trapezoid" title="Trapezium glass block">
+        <svg class="miniSvg" viewBox="0 0 100 55"><polygon points="18,43 82,43 68,12 31,12" fill="#9bd7ff" stroke="#1376a8" stroke-width="3" opacity=".85"/></svg><span>Trapezium</span>
+      </div>
+      <div class="blockBtn" draggable="true" data-shape="parallelogram" title="Parallelogram glass block">
+        <svg class="miniSvg" viewBox="0 0 100 55"><polygon points="20,43 80,43 92,12 32,12" fill="#9bd7ff" stroke="#1376a8" stroke-width="3" opacity=".85"/></svg><span>Parallelogram</span>
+      </div>
+      <div class="blockBtn" draggable="true" data-shape="semicircle" title="Semi-circular glass block">
+        <svg class="miniSvg" viewBox="0 0 100 55"><path d="M14 44 L86 44 A36 36 0 0 0 14 44 Z" fill="#9bd7ff" stroke="#1376a8" stroke-width="3" opacity=".85"/></svg><span>Semi-circle</span>
+      </div>
+      <div class="blockBtn" draggable="true" data-shape="pentagon" title="Pentagon glass block">
+        <svg class="miniSvg" viewBox="0 0 100 55"><polygon points="50,8 88,25 75,47 25,47 12,25" fill="#9bd7ff" stroke="#1376a8" stroke-width="3" opacity=".85"/></svg><span>Pentagon</span>
+      </div>
+      <div class="blockBtn" draggable="true" data-shape="convex" title="Convex lens-shaped glass block">
+        <svg class="miniSvg" viewBox="0 0 100 55"><path d="M50 7 C83 12 89 43 50 48 C11 43 17 12 50 7 Z" fill="#9bd7ff" stroke="#1376a8" stroke-width="3" opacity=".85"/></svg><span>Convex Lens</span>
+      </div>
+      <div class="blockBtn" draggable="true" data-shape="concave" title="Concave lens-shaped glass block">
+        <svg class="miniSvg" viewBox="0 0 100 55"><path d="M23 9 C43 20 43 35 23 46 L77 46 C57 35 57 20 77 9 Z" fill="#9bd7ff" stroke="#1376a8" stroke-width="3" opacity=".85"/></svg><span>Concave Lens</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="motorBtn">Switch Motor ON</button>
+      <button id="deleteBtn" class="secondary">Delete Selected Block</button>
+      <button id="clearBtn" class="danger">Clear Tank</button>
+      <label class="toggleLine"><span>Show normal and wave directions</span><input type="checkbox" id="rayToggle" /></label>
+      <label class="toggleLine"><span>Show wavelength guide</span><input type="checkbox" id="guideToggle" checked /></label>
+      <div class="rangeBox">
+        <label for="freqRange"><b>Motor frequency:</b> <span id="freqLabel">Medium</span></label>
+        <input id="freqRange" type="range" min="1" max="5" step="1" value="3" />
+      </div>
+      <div class="legend">
+        <b>Key idea:</b> A glass block creates a <b>shallow water region</b>. In shallow water, water waves travel more slowly and their <b>wavelength becomes shorter</b>, while frequency remains the same.
+      </div>
+    </div>
+  </section>
+
+  <section class="panel canvasWrap" id="canvasWrap">
+    <canvas id="tank"></canvas>
+    <div class="badgeBar">
+      <div class="badge" id="motorBadge">Motor: OFF</div>
+      <div class="badge">Deep water λ: long</div>
+      <div class="badge">Shallow water λ: short</div>
+      <div class="badge">Drag blocks to change the refracting area</div>
+    </div>
+    <div class="dropNote" id="dropNote">
+      <h3>Drop glass blocks here</h3>
+      <p>Switch on the motor to produce water waves.<br/>Then activate the normal and ray tool.</p>
+    </div>
+  </section>
+</main>
+
+<footer>dibangunkan oleh Alan Kho</footer>
+
+<script>
+(() => {
+  const canvas = document.getElementById('tank');
+  const wrap = document.getElementById('canvasWrap');
+  const ctx = canvas.getContext('2d');
+  const blockGrid = document.getElementById('blockGrid');
+  const motorBtn = document.getElementById('motorBtn');
+  const motorBadge = document.getElementById('motorBadge');
+  const deleteBtn = document.getElementById('deleteBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const rayToggle = document.getElementById('rayToggle');
+  const guideToggle = document.getElementById('guideToggle');
+  const freqRange = document.getElementById('freqRange');
+  const freqLabel = document.getElementById('freqLabel');
+  const dropNote = document.getElementById('dropNote');
+
+  let dpr = 1;
+  let W = 1000;
+  let H = 650;
+  let motorOn = false;
+  let t = 0;
+  let selectedShape = null;
+  let blocks = [];
+  let selectedId = null;
+  let dragging = null;
+  let nextId = 1;
+  let lastTime = performance.now();
+
+  const freqNames = {1:'Very low',2:'Low',3:'Medium',4:'High',5:'Very high'};
+
+  const defaults = {
+    rectangle:{w:190,h:92,label:'Rectangle',bend:0},
+    triangle:{w:170,h:130,label:'Triangle',bend:-0.30},
+    trapezoid:{w:180,h:116,label:'Trapezium',bend:0.22},
+    parallelogram:{w:185,h:105,label:'Parallelogram',bend:-0.24},
+    semicircle:{w:180,h:115,label:'Semi-circle',bend:0.12},
+    pentagon:{w:165,h:140,label:'Pentagon',bend:0.18},
+    convex:{w:145,h:200,label:'Convex Lens',bend:0},
+    concave:{w:155,h:200,label:'Concave Lens',bend:0}
+  };
+
+  function resize(){
+    const rect = wrap.getBoundingClientRect();
+    dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    W = rect.width;
+    H = Math.max(520, rect.height);
+    canvas.width = Math.floor(W*dpr);
+    canvas.height = Math.floor(H*dpr);
+    canvas.style.height = H + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  function shapePath(c,b){
+    const x=b.x, y=b.y, w=b.w, h=b.h;
+    c.beginPath();
+    switch(b.shape){
+      case 'rectangle':
+        roundRect(c,x-w/2,y-h/2,w,h,10);
+        break;
+      case 'triangle':
+        c.moveTo(x-w/2,y+h/2);
+        c.lineTo(x+w/2,y+h/2);
+        c.lineTo(x-w*0.02,y-h/2);
+        c.closePath();
+        break;
+      case 'trapezoid':
+        c.moveTo(x-w/2,y+h/2);
+        c.lineTo(x+w/2,y+h/2);
+        c.lineTo(x+w*0.31,y-h/2);
+        c.lineTo(x-w*0.31,y-h/2);
+        c.closePath();
+        break;
+      case 'parallelogram':
+        c.moveTo(x-w/2,y+h/2);
+        c.lineTo(x+w*0.33,y+h/2);
+        c.lineTo(x+w/2,y-h/2);
+        c.lineTo(x-w*0.33,y-h/2);
+        c.closePath();
+        break;
+      case 'semicircle':
+        c.moveTo(x-w/2,y+h/2);
+        c.lineTo(x+w/2,y+h/2);
+        c.arc(x,y+h/2,w/2,0,Math.PI,true);
+        c.closePath();
+        break;
+      case 'pentagon':
+        c.moveTo(x,y-h/2);
+        c.lineTo(x+w/2,y-h*0.13);
+        c.lineTo(x+w*0.31,y+h/2);
+        c.lineTo(x-w*0.31,y+h/2);
+        c.lineTo(x-w/2,y-h*0.13);
+        c.closePath();
+        break;
+      case 'convex':
+        c.moveTo(x,y-h/2);
+        c.bezierCurveTo(x+w*0.55,y-h*0.36,x+w*0.55,y+h*0.36,x,y+h/2);
+        c.bezierCurveTo(x-w*0.55,y+h*0.36,x-w*0.55,y-h*0.36,x,y-h/2);
+        c.closePath();
+        break;
+      case 'concave':
+        c.moveTo(x-w/2,y-h/2);
+        c.bezierCurveTo(x-w*0.12,y-h*0.22,x-w*0.12,y+h*0.22,x-w/2,y+h/2);
+        c.lineTo(x+w/2,y+h/2);
+        c.bezierCurveTo(x+w*0.12,y+h*0.22,x+w*0.12,y-h*0.22,x+w/2,y-h/2);
+        c.closePath();
+        break;
+    }
+  }
+
+  function roundRect(c,x,y,w,h,r){
+    c.moveTo(x+r,y);
+    c.arcTo(x+w,y,x+w,y+h,r);
+    c.arcTo(x+w,y+h,x,y+h,r);
+    c.arcTo(x,y+h,x,y,r);
+    c.arcTo(x,y,x+w,y,r);
+    c.closePath();
+  }
+
+  function pointInBlock(mx,my,b){
+    ctx.save();
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    shapePath(ctx,b);
+    const hit = ctx.isPointInPath(mx*dpr,my*dpr);
+    ctx.restore();
+    return hit;
+  }
+
+  function addBlock(shape,x,y){
+    const d = defaults[shape] || defaults.rectangle;
+    const b = {id:nextId++, shape, x, y, w:d.w, h:d.h, label:d.label, bend:d.bend};
+    blocks.push(b);
+    selectedId = b.id;
+    dropNote.style.display = 'none';
+  }
+
+  function drawBackground(){
+    const g = ctx.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,'#d9f5ff');
+    g.addColorStop(1,'#a9e7fa');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,W,H);
+
+    // ripple tank frame
+    ctx.save();
+    ctx.strokeStyle = 'rgba(9,90,130,.45)';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8,8,W-16,H-16);
+    ctx.restore();
+
+    // water grid
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.38)';
+    ctx.lineWidth = 1;
+    for(let x=26; x<W; x+=32){
+      ctx.beginPath(); ctx.moveTo(x,14); ctx.lineTo(x,H-14); ctx.stroke();
+    }
+    for(let y=28; y<H; y+=32){
+      ctx.beginPath(); ctx.moveTo(14,y); ctx.lineTo(W-14,y); ctx.stroke();
+    }
+    ctx.restore();
+
+    // wave generator / motor bar
+    ctx.save();
+    ctx.fillStyle = motorOn ? '#0e8bbd' : '#6c7c87';
+    ctx.fillRect(24,68,18,H-136);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.font = 'bold 13px Arial';
+    ctx.textAlign = 'center';
+    ctx.translate(33,H/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillText('WAVE MOTOR',0,4);
+    ctx.restore();
+  }
+
+  function drawDeepWaves(){
+    const freq = Number(freqRange.value);
+    const lambda = 64 - freq*5; // 59 to 39
+    const speed = 38 + freq*17;
+    drawWaveField({lambda, speed, angle:0, color:'rgba(14,103,158,.45)', width:2.2, alpha:1, clip:null});
+  }
+
+  function drawWaveField({lambda,speed,angle,color,width,clip}){
+    ctx.save();
+    if(clip){ clip(); ctx.clip(); }
+    const cx=W/2, cy=H/2;
+    ctx.translate(cx,cy);
+    ctx.rotate(angle);
+    ctx.translate(-cx,-cy);
+    const offset = motorOn ? (t*speed)%lambda : 0;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    const start = -W - lambda;
+    const end = W*2 + lambda;
+    for(let x=start + offset; x<end; x+=lambda){
+      ctx.beginPath();
+      ctx.moveTo(x,-120);
+      ctx.lineTo(x,H+120);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBlocks(){
+    for(const b of blocks){
+      // shadow
+      ctx.save();
+      ctx.shadowColor = 'rgba(10,70,100,.23)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+      shapePath(ctx,b);
+      ctx.fillStyle='rgba(109,191,245,.25)';
+      ctx.fill();
+      ctx.restore();
+
+      // glass fill
+      ctx.save();
+      shapePath(ctx,b);
+      const grad = ctx.createLinearGradient(b.x-b.w/2,b.y-b.h/2,b.x+b.w/2,b.y+b.h/2);
+      grad.addColorStop(0,'rgba(255,255,255,.64)');
+      grad.addColorStop(.45,'rgba(92,190,255,.34)');
+      grad.addColorStop(1,'rgba(21,126,185,.30)');
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = b.id === selectedId ? 'rgba(241,165,29,.96)' : 'rgba(5,104,157,.86)';
+      ctx.lineWidth = b.id === selectedId ? 4 : 2.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // short-wavelength plane waves inside the shallow region
+      ctx.save();
+      const refractInfo = computeRefractionInfo(b);
+      const shallowLambda = 30 - Number(freqRange.value)*2.2;
+      drawWaveField({
+        lambda:shallowLambda,
+        speed:refractInfo.shallowSpeed,
+        angle:refractInfo.refractedDir,
+        color:'rgba(0,52,97,.62)',
+        width:2.8,
+        clip:() => shapePath(ctx,b)
+      });
+      ctx.restore();
+
+      // special lens wave illustration
+      if(b.shape === 'convex') drawLensRays(b,true);
+      if(b.shape === 'concave') drawLensRays(b,false);
+
+      // highlights
+      ctx.save();
+      shapePath(ctx,b);
+      ctx.clip();
+      ctx.strokeStyle='rgba(255,255,255,.58)';
+      ctx.lineWidth=1.5;
+      for(let i=-2;i<3;i++){
+        ctx.beginPath();
+        ctx.moveTo(b.x-b.w/2+18, b.y + i*24);
+        ctx.bezierCurveTo(b.x-b.w*.15,b.y+i*20,b.x+b.w*.18,b.y+i*10,b.x+b.w/2-16,b.y+i*18);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // label
+      ctx.save();
+      ctx.font = 'bold 13px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(12,52,75,.86)';
+      ctx.fillText(b.label,b.x,b.y+b.h/2+18);
+      ctx.restore();
+    }
+  }
+
+  function drawLensRays(b,isConvex){
+    // Light blue guide curves to show convergence or divergence of water wave direction in lens-shaped shallow regions.
+    ctx.save();
+    ctx.strokeStyle = isConvex ? 'rgba(255,163,26,.72)' : 'rgba(199,75,101,.72)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7,5]);
+    const left = b.x-b.w/2-60, right = b.x+b.w/2+92;
+    const focusX = isConvex ? right+30 : left-40;
+    [-48,0,48].forEach((dy,idx)=>{
+      ctx.beginPath();
+      ctx.moveTo(left,b.y+dy);
+      if(isConvex){
+        ctx.lineTo(b.x-b.w*.15,b.y+dy*.75);
+        ctx.lineTo(focusX,b.y);
+      }else{
+        ctx.lineTo(b.x-b.w*.13,b.y+dy*.55);
+        ctx.lineTo(right,b.y+dy*1.35);
+      }
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    ctx.fillStyle = isConvex ? 'rgba(255,163,26,.9)' : 'rgba(199,75,101,.9)';
+    ctx.font='bold 12px Arial';
+    ctx.textAlign='center';
+    ctx.fillText(isConvex?'converging refracted waves':'diverging refracted waves', b.x, b.y-b.h/2-10);
+    ctx.restore();
+  }
+
+  function drawGuides(){
+    if(!guideToggle.checked) return;
+    const baseY = H - 72;
+    const x0 = Math.max(95, W - 340);
+    ctx.save();
+    ctx.fillStyle='rgba(255,255,255,.84)';
+    ctx.strokeStyle='rgba(19,118,168,.25)';
+    roundRect(ctx,x0-12,baseY-36,318,66,14);
+    ctx.fill(); ctx.stroke();
+    ctx.font='bold 13px Arial';
+    ctx.fillStyle='#133b54';
+    ctx.textAlign='left';
+    ctx.fillText('Wavelength changes after refraction:',x0,baseY-16);
+
+    ctx.strokeStyle='rgba(14,103,158,.65)';
+    ctx.lineWidth=3;
+    [0,44,88].forEach(dx => {ctx.beginPath();ctx.moveTo(x0+dx,baseY+2);ctx.lineTo(x0+dx,baseY+30);ctx.stroke();});
+    ctx.fillStyle='#41687e'; ctx.font='12px Arial'; ctx.fillText('deep water: longer λ',x0+105,baseY+20);
+
+    ctx.strokeStyle='rgba(0,52,97,.76)';
+    [205,228,251,274].forEach(dx => {ctx.beginPath();ctx.moveTo(x0+dx,baseY+2);ctx.lineTo(x0+dx,baseY+30);ctx.stroke();});
+    ctx.fillText('shallow: shorter λ',x0+196,baseY+48);
+    ctx.restore();
+  }
+
+  function angleDiff(a,b){
+    return Math.atan2(Math.sin(a-b), Math.cos(a-b));
+  }
+
+  function getPolygonVertices(b){
+    const x=b.x, y=b.y, w=b.w, h=b.h;
+    switch(b.shape){
+      case 'rectangle':
+        return [
+          {x:x-w/2,y:y-h/2}, {x:x+w/2,y:y-h/2},
+          {x:x+w/2,y:y+h/2}, {x:x-w/2,y:y+h/2}
+        ];
+      case 'triangle':
+        return [
+          {x:x-w/2,y:y+h/2}, {x:x+w/2,y:y+h/2}, {x:x-w*0.02,y:y-h/2}
+        ];
+      case 'trapezoid':
+        return [
+          {x:x-w/2,y:y+h/2}, {x:x+w/2,y:y+h/2},
+          {x:x+w*0.31,y:y-h/2}, {x:x-w*0.31,y:y-h/2}
+        ];
+      case 'parallelogram':
+        return [
+          {x:x-w/2,y:y+h/2}, {x:x+w*0.33,y:y+h/2},
+          {x:x+w/2,y:y-h/2}, {x:x-w*0.33,y:y-h/2}
+        ];
+      case 'pentagon':
+        return [
+          {x:x,y:y-h/2}, {x:x+w/2,y:y-h*0.13}, {x:x+w*0.31,y:y+h/2},
+          {x:x-w*0.31,y:y+h/2}, {x:x-w/2,y:y-h*0.13}
+        ];
+    }
+    return null;
+  }
+
+  function getBoundaryInfo(b, forcedSampleY=null){
+    const sampleY = forcedSampleY ?? (b.shape === 'triangle' ? (b.y + b.h*0.10) : b.y);
+    const poly = getPolygonVertices(b);
+    if(poly){
+      let best = null;
+      for(let i=0;i<poly.length;i++){
+        const p1 = poly[i], p2 = poly[(i+1)%poly.length];
+        const minY = Math.min(p1.y,p2.y), maxY = Math.max(p1.y,p2.y);
+        if(sampleY < minY-0.001 || sampleY > maxY+0.001) continue;
+        if(Math.abs(p2.y-p1.y) < 0.001) continue;
+        const u = (sampleY-p1.y)/(p2.y-p1.y);
+        if(u < -0.001 || u > 1.001) continue;
+        const x = p1.x + u*(p2.x-p1.x);
+        if(!best || x < best.point.x){
+          best = {point:{x,y:sampleY}, tangentAngle:Math.atan2(p2.y-p1.y,p2.x-p1.x)};
+        }
+      }
+      if(best) return best;
+    }
+
+    if(b.shape === 'semicircle'){
+      const r = b.w/2, cx = b.x, cy = b.y + b.h/2;
+      const dy = Math.max(-r, Math.min(r, sampleY-cy));
+      const dx = Math.sqrt(Math.max(0, r*r - dy*dy));
+      const x = cx - dx;
+      const tangentAngle = Math.atan2(dy, dx);
+      return {point:{x,y:sampleY}, tangentAngle};
+    }
+
+    if(b.shape === 'convex'){
+      const yy = (sampleY-b.y)/(b.h/2);
+      const halfW = b.w*0.55*(1-0.35*yy*yy);
+      const x = b.x - halfW;
+      const slope = (b.w*0.55)*( -0.7*yy ) / (b.h/2);
+      const tangentAngle = Math.atan2(1, slope || 1e-6);
+      return {point:{x,y:sampleY}, tangentAngle};
+    }
+
+    if(b.shape === 'concave'){
+      const yy = (sampleY-b.y)/(b.h/2);
+      const pinch = 0.38 + 0.18*Math.abs(yy);
+      const x = b.x - b.w*pinch;
+      const dxdy = (yy >= 0 ? 1 : -1) * (0.18*b.w)/(b.h/2);
+      const tangentAngle = Math.atan2(1, dxdy || 1e-6);
+      return {point:{x,y:sampleY}, tangentAngle};
+    }
+
+    return {point:{x:b.x-b.w/2,y:sampleY}, tangentAngle:Math.PI/2};
+  }
+
+  function computeRefractionInfo(b){
+    const info = getBoundaryInfo(b);
+    const hit = info.point;
+    const incidentDir = 0;
+    let normalAngle = info.tangentAngle - Math.PI/2;
+    if(Math.cos(incidentDir - normalAngle) < 0) normalAngle += Math.PI;
+    const iAngle = Math.abs(angleDiff(incidentDir, normalAngle));
+    const freq = Number(freqRange.value);
+    const deepSpeed = 38 + freq*17;
+    const shallowSpeed = 25 + freq*8;
+    const vRatio = Math.max(0.45, Math.min(0.82, shallowSpeed/deepSpeed));
+    const rAngle = Math.asin(Math.min(0.999, vRatio * Math.sin(iAngle)));
+    const side = Math.sign(angleDiff(incidentDir, normalAngle)) || -1;
+    const refractedDir = normalAngle + side * rAngle;
+    return {hit, incidentDir, normalAngle, refractedDir, deepSpeed, shallowSpeed};
+  }
+
+  function drawRayOverlay(){
+    if(!rayToggle.checked || blocks.length === 0) return;
+    const b = blocks.find(x=>x.id===selectedId) || blocks[0];
+    const ref = computeRefractionInfo(b);
+    const hit = ref.hit;
+    const incidentDir = ref.incidentDir;
+    const normalAngle = ref.normalAngle;
+    const refractedDir = ref.refractedDir;
+
+    const incidentLen = Math.min(200, Math.max(130, hit.x - 42));
+    const refractLen = Math.min(240, Math.max(140, W - hit.x - 60));
+    const incidentStart = {x:hit.x - incidentLen, y:hit.y};
+    const refractEnd = {x:hit.x + refractLen*Math.cos(refractedDir), y:hit.y + refractLen*Math.sin(refractedDir)};
+
+    ctx.save();
+
+    // normal line: perpendicular to the boundary at the point of incidence
+    ctx.strokeStyle='rgba(25,41,62,.82)';
+    ctx.lineWidth=2.2;
+    ctx.setLineDash([8,8]);
+    ctx.beginPath();
+    ctx.moveTo(hit.x-140*Math.cos(normalAngle), hit.y-140*Math.sin(normalAngle));
+    ctx.lineTo(hit.x+140*Math.cos(normalAngle), hit.y+140*Math.sin(normalAngle));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    label('Normal line', hit.x + 18*Math.cos(normalAngle) + 14, hit.y - 92, '#263746');
+
+    // incident arrow
+    arrow(incidentStart.x, incidentStart.y, hit.x, hit.y, '#f18c00', 3.2);
+    label('Incident direction', Math.max(20, incidentStart.x-8), hit.y-18, '#a75d00');
+
+    // refracted arrow
+    arrow(hit.x, hit.y, refractEnd.x, refractEnd.y, '#d1345b', 3.5);
+    label('Refracted direction', Math.min(W-170, refractEnd.x-110), refractEnd.y-15, '#98233e');
+
+    // hit point marker
+    ctx.fillStyle='#ffffff';
+    ctx.strokeStyle='rgba(19,118,168,.85)';
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(hit.x, hit.y, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+
+    // observation box
+    const boxX = Math.min(W-300, Math.max(28, hit.x + 26));
+    const boxY = Math.min(H-120, Math.max(82, hit.y + 76));
+    ctx.fillStyle='rgba(255,255,255,.88)';
+    ctx.strokeStyle='rgba(19,118,168,.22)';
+    roundRect(ctx, boxX, boxY, 270, 76, 12);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#143c56';
+    ctx.font='bold 13px Arial';
+    ctx.textAlign='left';
+    ctx.fillText('Observation:', boxX+14, boxY+22);
+    ctx.font='12px Arial';
+    ctx.fillText('Normal is perpendicular to the boundary.', boxX+14, boxY+42);
+    ctx.fillText('Wave speed and wavelength decrease in shallow water.', boxX+14, boxY+60);
+    ctx.restore();
+  }
+
+  function label(txt,x,y,color){
+    ctx.save();
+    ctx.font='bold 13px Arial';
+    ctx.textAlign='left';
+    ctx.lineWidth=4;
+    ctx.strokeStyle='rgba(255,255,255,.8)';
+    ctx.strokeText(txt,x,y);
+    ctx.fillStyle=color;
+    ctx.fillText(txt,x,y);
+    ctx.restore();
+  }
+
+  function arrow(x1,y1,x2,y2,color,lw=3){
+    const ang = Math.atan2(y2-y1,x2-x1);
+    const head = 14;
+    ctx.save();
+    ctx.strokeStyle=color;
+    ctx.fillStyle=color;
+    ctx.lineWidth=lw;
+    ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-head*Math.cos(ang-Math.PI/6),y2-head*Math.sin(ang-Math.PI/6));
+    ctx.lineTo(x2-head*Math.cos(ang+Math.PI/6),y2-head*Math.sin(ang+Math.PI/6));
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSelectedHandles(){
+    const b = blocks.find(x=>x.id===selectedId);
+    if(!b) return;
+    ctx.save();
+    ctx.strokeStyle='rgba(241,165,29,.9)';
+    ctx.lineWidth=2;
+    ctx.setLineDash([7,5]);
+    ctx.strokeRect(b.x-b.w/2-8,b.y-b.h/2-8,b.w+16,b.h+16);
+    ctx.restore();
+  }
+
+  function render(now){
+    const dt = Math.min(0.05,(now-lastTime)/1000);
+    lastTime = now;
+    if(motorOn) t += dt;
+    drawBackground();
+    if(motorOn) drawDeepWaves();
+    else drawStaticWaterLines();
+    drawBlocks();
+    drawSelectedHandles();
+    drawRayOverlay();
+    drawGuides();
+    requestAnimationFrame(render);
+  }
+
+  function drawStaticWaterLines(){
+    ctx.save();
+    ctx.strokeStyle='rgba(14,103,158,.20)';
+    ctx.lineWidth=2;
+    for(let x=72;x<W;x+=58){
+      ctx.beginPath(); ctx.moveTo(x,34); ctx.lineTo(x,H-34); ctx.stroke();
+    }
+    ctx.fillStyle='rgba(30,80,110,.70)';
+    ctx.font='bold 18px Arial';
+    ctx.textAlign='center';
+    ctx.fillText('Motor is OFF — switch on the motor to start the wave motion',W/2,54);
+    ctx.restore();
+  }
+
+  function canvasCoords(e){
+    const r = canvas.getBoundingClientRect();
+    const p = e.touches ? e.touches[0] : e;
+    return {x:p.clientX-r.left,y:p.clientY-r.top};
+  }
+
+  // Drag from palette
+  document.querySelectorAll('.blockBtn').forEach(btn => {
+    btn.addEventListener('dragstart', e => {
+      selectedShape = btn.dataset.shape;
+      e.dataTransfer.setData('text/plain', selectedShape);
+    });
+    btn.addEventListener('click', () => {
+      selectedShape = btn.dataset.shape;
+      document.querySelectorAll('.blockBtn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+  });
+
+  canvas.addEventListener('dragover', e => e.preventDefault());
+  canvas.addEventListener('drop', e => {
+    e.preventDefault();
+    const shape = e.dataTransfer.getData('text/plain') || selectedShape;
+    if(!shape) return;
+    const p = canvasCoords(e);
+    addBlock(shape,p.x,p.y);
+  });
+
+  canvas.addEventListener('pointerdown', e => {
+    const p = canvasCoords(e);
+    for(let i=blocks.length-1;i>=0;i--){
+      if(pointInBlock(p.x,p.y,blocks[i])){
+        selectedId = blocks[i].id;
+        dragging = {id:blocks[i].id, dx:p.x-blocks[i].x, dy:p.y-blocks[i].y};
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
+    if(selectedShape){
+      addBlock(selectedShape,p.x,p.y);
+      selectedShape = null;
+      document.querySelectorAll('.blockBtn').forEach(b=>b.classList.remove('selected'));
+      return;
+    }
+    selectedId = null;
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if(!dragging) return;
+    const p = canvasCoords(e);
+    const b = blocks.find(x=>x.id===dragging.id);
+    if(b){
+      b.x = Math.max(b.w/2+16, Math.min(W-b.w/2-16, p.x-dragging.dx));
+      b.y = Math.max(b.h/2+24, Math.min(H-b.h/2-24, p.y-dragging.dy));
+    }
+  });
+
+  canvas.addEventListener('pointerup', e => {
+    dragging = null;
+    try{ canvas.releasePointerCapture(e.pointerId); }catch(err){}
+  });
+
+  motorBtn.addEventListener('click', () => {
+    motorOn = !motorOn;
+    motorBtn.textContent = motorOn ? 'Switch Motor OFF' : 'Switch Motor ON';
+    motorBadge.textContent = motorOn ? 'Motor: ON' : 'Motor: OFF';
+  });
+
+  deleteBtn.addEventListener('click', () => {
+    if(selectedId == null) return;
+    blocks = blocks.filter(b=>b.id!==selectedId);
+    selectedId = null;
+    if(blocks.length===0) dropNote.style.display = 'block';
+  });
+
+  clearBtn.addEventListener('click', () => {
+    blocks = [];
+    selectedId = null;
+    dropNote.style.display = 'block';
+  });
+
+  freqRange.addEventListener('input', () => {
+    freqLabel.textContent = freqNames[freqRange.value];
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
